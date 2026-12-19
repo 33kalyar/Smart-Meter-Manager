@@ -45,6 +45,24 @@ jobs:
         run: |
           cd "$PROJECT_DIR"
           gradle assembleDebug
+          name: Diagnose APK
+        run: |
+          APK=$(find "$PROJECT_DIR/app/build/outputs/apk" -name '*.apk' | head -n 1)
+
+          echo "===== APK FILE ====="
+          ls -lh "$APK"
+          file "$APK"
+
+          echo "===== APK CONTENTS ====="
+          unzip -l "$APK" | head -40
+
+          echo "===== APK SIGNATURE ====="
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --verbose "$APK"
+
+          echo "===== APK MANIFEST ====="
+          AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt | sort -V | tail -1)
+          "$AAPT" dump badging "$APK" | head -30
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
