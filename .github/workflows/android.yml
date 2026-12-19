@@ -24,18 +24,22 @@ jobs:
       - name: Extract Android project
         run: |
           ZIP=$(find . -maxdepth 1 -iname '*.zip' | head -n 1)
-          if [ -z "$ZIP" ]; then
-            echo "Project ZIP not found"
-            exit 1
-          fi
           mkdir extracted
           unzip -q "$ZIP" -d extracted
           PROJECT_DIR=$(dirname "$(find extracted \( -name settings.gradle.kts -o -name settings.gradle \) | head -n 1)")
-          if [ -z "$PROJECT_DIR" ]; then
-            echo "Gradle project not found in ZIP"
-            exit 1
-          fi
           echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
+
+      - name: Fix Java Kotlin compatibility
+        run: |
+          cat >> "$PROJECT_DIR/app/build.gradle.kts" <<'EOF'
+
+          android {
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+          }
+          EOF
 
       - name: Build APK
         run: |
